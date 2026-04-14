@@ -244,35 +244,40 @@ def resolve_turn_route(user_message: str, routing_config: Optional[Dict[str, Any
             return _primary_route()
         logger.info("[routing] → NotDiamond selected: %s/%s", nd_route["provider"], nd_route["model"])
 
-        from hermes_cli.runtime_provider import resolve_runtime_provider
+        # Use the primary runtime (e.g. OpenRouter) and just swap the model.
+        # Aggregators like OpenRouter serve all models — we don't need to
+        # resolve a new provider for the NotDiamond-selected model.
+        # Model format: "provider/model" for aggregators (e.g. "openai/gpt-5"),
+        # or just "model" for direct providers.
+        primary_provider = str(primary.get("provider") or "").lower()
+        nd_model = nd_route["model"]
 
-        try:
-            runtime = resolve_runtime_provider(
-                requested=nd_route["provider"],
-            )
-        except Exception:
-            logger.debug("Failed to resolve runtime for NotDiamond-selected provider %s", nd_route["provider"])
-            return _primary_route()
+        # For aggregators, use "provider/model" format (e.g. "openai/gpt-5")
+        _AGGREGATORS = {"openrouter", "nous", "opencode-zen", "opencode-go", "vercel", "huggingface", "kilocode"}
+        if primary_provider in _AGGREGATORS:
+            nd_model = f"{nd_route['provider']}/{nd_route['model']}"
+
+        logger.info("[routing] → using model %s via primary provider %s", nd_model, primary_provider)
 
         return {
-            "model": nd_route["model"],
+            "model": nd_model,
             "runtime": {
-                "api_key": runtime.get("api_key"),
-                "base_url": runtime.get("base_url"),
-                "provider": runtime.get("provider"),
-                "api_mode": runtime.get("api_mode"),
-                "command": runtime.get("command"),
-                "args": list(runtime.get("args") or []),
-                "credential_pool": runtime.get("credential_pool"),
+                "api_key": primary.get("api_key"),
+                "base_url": primary.get("base_url"),
+                "provider": primary.get("provider"),
+                "api_mode": primary.get("api_mode"),
+                "command": primary.get("command"),
+                "args": list(primary.get("args") or []),
+                "credential_pool": primary.get("credential_pool"),
             },
-            "label": f"notdiamond → {nd_route['model']} ({runtime.get('provider')})",
+            "label": f"notdiamond → {nd_model} ({primary_provider})",
             "signature": (
-                nd_route["model"],
-                runtime.get("provider"),
-                runtime.get("base_url"),
-                runtime.get("api_mode"),
-                runtime.get("command"),
-                tuple(runtime.get("args") or ()),
+                nd_model,
+                primary.get("provider"),
+                primary.get("base_url"),
+                primary.get("api_mode"),
+                primary.get("command"),
+                tuple(primary.get("args") or ()),
             ),
         }
 

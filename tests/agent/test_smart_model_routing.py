@@ -203,26 +203,15 @@ def test_resolve_turn_route_notdiamond_strategy(monkeypatch):
         })
 
     monkeypatch.setattr("httpx.Client.post", mock_post)
-    monkeypatch.setattr(
-        "hermes_cli.runtime_provider.resolve_runtime_provider",
-        lambda **kwargs: {
-            "api_key": "sk-anthropic",
-            "base_url": "https://api.anthropic.com",
-            "provider": "anthropic",
-            "api_mode": "anthropic_messages",
-            "command": None,
-            "args": [],
-            "credential_pool": None,
-        },
-    )
 
     result = resolve_turn_route(
         "Explain quantum computing in detail",
         _ND_ROUTING_CONFIG,
         _PRIMARY,
     )
-    assert result["model"] == "claude-opus-4-6"
-    assert result["runtime"]["provider"] == "anthropic"
+    # Uses primary runtime (openrouter) with aggregator model format
+    assert result["model"] == "anthropic/claude-opus-4-6"
+    assert result["runtime"]["provider"] == "openrouter"
     assert "notdiamond" in (result["label"] or "")
 
 

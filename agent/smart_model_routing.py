@@ -220,22 +220,29 @@ def resolve_turn_route(user_message: str, routing_config: Optional[Dict[str, Any
     # Determine strategy.
     # Backward compat: no "strategy" key but enabled=True + cheap_model → heuristic.
     strategy = str(cfg.get("strategy") or "").strip().lower()
+    logger.info("[routing] cfg=%s", {k: v for k, v in cfg.items() if k != "notdiamond"})
+    logger.info("[routing] strategy=%r enabled=%r", strategy, cfg.get("enabled"))
     if not strategy or strategy == "off":
         if _coerce_bool(cfg.get("enabled"), False) and cfg.get("cheap_model"):
             strategy = "heuristic"
         else:
+            logger.info("[routing] → primary (routing off)")
             return _primary_route()
 
     # ── NotDiamond ML-based routing ───────────────────────────────────
     if strategy == "notdiamond":
         if not _coerce_bool(cfg.get("enabled"), False):
+            logger.info("[routing] → primary (notdiamond strategy but enabled=False)")
             return _primary_route()
 
         nd_config = cfg.get("notdiamond") or {}
+        logger.info("[routing] calling NotDiamond with %d candidates", len(nd_config.get("candidates", [])))
         messages = [{"role": "user", "content": user_message}]
         nd_route = _notdiamond_select_model(messages, nd_config)
         if not nd_route:
+            logger.info("[routing] → primary (NotDiamond returned None)")
             return _primary_route()
+        logger.info("[routing] → NotDiamond selected: %s/%s", nd_route["provider"], nd_route["model"])
 
         from hermes_cli.runtime_provider import resolve_runtime_provider
 

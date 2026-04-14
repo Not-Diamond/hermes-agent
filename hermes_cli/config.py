@@ -421,6 +421,15 @@ DEFAULT_CONFIG = {
     },
     "smart_model_routing": {
         "enabled": False,
+        "strategy": "off",                # "off" | "heuristic" | "notdiamond"
+        "notdiamond": {
+            "api_key_env": "NOTDIAMOND_API_KEY",
+            "tradeoff": "cost",           # "quality" | "cost" | "latency"
+            "hash_content": True,
+            "preference_id": "",
+            "timeout": 5,
+            "candidates": [],
+        },
         "max_simple_chars": 160,
         "max_simple_words": 28,
         "cheap_model": {},
@@ -2538,12 +2547,33 @@ _FALLBACK_COMMENT = """
 #   model: anthropic/claude-sonnet-4
 #
 # ── Smart Model Routing ────────────────────────────────────────────────
-# Optional cheap-vs-strong routing for simple turns.
-# Keeps the primary model for complex work, but can route short/simple
-# messages to a cheaper model across providers.
+# Optional per-turn model routing.
+#
+# strategy: "off" (default) | "heuristic" | "notdiamond"
+#   off        — always use primary model
+#   heuristic  — route simple/short messages to a cheap model
+#   notdiamond — ML-based routing via NotDiamond API
 #
 # smart_model_routing:
 #   enabled: true
+#   strategy: notdiamond
+#   notdiamond:
+#     api_key_env: NOTDIAMOND_API_KEY
+#     tradeoff: cost                    # quality | cost | latency
+#     hash_content: true
+#     timeout: 5
+#     candidates:
+#       - provider: anthropic
+#         model: claude-opus-4-6
+#       - provider: openai
+#         model: gpt-5
+#       - provider: google
+#         model: gemini-2.5-pro
+#
+# Heuristic strategy (original):
+# smart_model_routing:
+#   enabled: true
+#   strategy: heuristic
 #   max_simple_chars: 160
 #   max_simple_words: 28
 #   cheap_model:
@@ -2582,12 +2612,33 @@ _COMMENTED_SECTIONS = """
 #   model: anthropic/claude-sonnet-4
 #
 # ── Smart Model Routing ────────────────────────────────────────────────
-# Optional cheap-vs-strong routing for simple turns.
-# Keeps the primary model for complex work, but can route short/simple
-# messages to a cheaper model across providers.
+# Optional per-turn model routing.
+#
+# strategy: "off" (default) | "heuristic" | "notdiamond"
+#   off        — always use primary model
+#   heuristic  — route simple/short messages to a cheap model
+#   notdiamond — ML-based routing via NotDiamond API
 #
 # smart_model_routing:
 #   enabled: true
+#   strategy: notdiamond
+#   notdiamond:
+#     api_key_env: NOTDIAMOND_API_KEY
+#     tradeoff: cost                    # quality | cost | latency
+#     hash_content: true
+#     timeout: 5
+#     candidates:
+#       - provider: anthropic
+#         model: claude-opus-4-6
+#       - provider: openai
+#         model: gpt-5
+#       - provider: google
+#         model: gemini-2.5-pro
+#
+# Heuristic strategy (original):
+# smart_model_routing:
+#   enabled: true
+#   strategy: heuristic
 #   max_simple_chars: 160
 #   max_simple_words: 28
 #   cheap_model:
